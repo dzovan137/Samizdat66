@@ -103,7 +103,7 @@ function showAddBook() {
     '<label>Опис<textarea name="description" rows="3"></textarea></label>' +
     '<input type="hidden" name="cover">' +
     '<button id="save">Сачувај и направи линк</button></form><p id="msg"></p><div id="out" hidden>' +
-    '<p>Упиши овај линк у цвет (NFC таг) у књизи:</p><input id="link" readonly onclick="this.select()">' +
+    '<p>Упиши овај линк у цвет (NFC таг) на књизи:</p><input id="link" readonly onclick="this.select()">' +
     '<p><button type="button" id="next">Додај следећу</button></p></div>' +
     '<script>var f=document.getElementById("f"),msg=document.getElementById("msg"),out=document.getElementById("out"),save=document.getElementById("save");' +
     'function fail(e){save.disabled=false;msg.textContent=e.message||"Грешка.";}' +
@@ -386,7 +386,7 @@ function sendCheckout_(l) {
     'Књига „' + l['Наслов'] + '“ је код тебе. Рок за враћање је ' + longDate_(day_(l['Рок'])),
     { text: 'Додај рок у Google календар', url: calendarLink_(l) },
     'За друге календаре отвори приложену датотеку.',
-    'Враћаш књигу: остави је на полицу, прислони телефон на цвет на картици, па на цвет у књизи. Подсетићемо те 7 дана пре рока.',
+    'Враћаш књигу: остави је на полицу, прислони телефон на цвет на картици, па на цвет на књизи. Подсетићемо те 7 дана пре рока.',
     { text: 'Ниси ти узео/ла ову књигу? Јави нам', url: site_() + '/n/?l=' + encodeURIComponent(l['ИД']) }
   ], [Utilities.newBlob(ics_(l), 'text/calendar', 'samizdat66.ics')]);
 }
@@ -442,7 +442,7 @@ function calendarLink_(l) {
   return 'https://calendar.google.com/calendar/render?action=TEMPLATE' +
     '&text=' + encodeURIComponent('Врати књигу „' + l['Наслов'] + '“') +
     '&dates=' + due.replace(/-/g, '') + '/' + addDays_(due, 1).replace(/-/g, '') +
-    '&details=' + encodeURIComponent('Самиздат 66: остави књигу на полицу, прислони телефон на цвет на картици, па на цвет у књизи.');
+    '&details=' + encodeURIComponent('Самиздат 66: остави књигу на полицу, прислони телефон на цвет на картици, па на цвет на књизи.');
 }
 
 function ics_(l) {
@@ -452,7 +452,7 @@ function ics_(l) {
     'UID:' + l['ИД'] + '@samizdat66',
     'DTSTAMP:' + Utilities.formatDate(new Date(), 'UTC', "yyyyMMdd'T'HHmmss'Z'"),
     'DTSTART;VALUE=DATE:' + due.replace(/-/g, ''), 'DTEND;VALUE=DATE:' + addDays_(due, 1).replace(/-/g, ''),
-    'SUMMARY:' + t('Врати књигу „' + l['Наслов'] + '“'), 'DESCRIPTION:' + t('Самиздат 66: остави књигу на полицу, прислони телефон на цвет на картици, па на цвет у књизи.'),
+    'SUMMARY:' + t('Врати књигу „' + l['Наслов'] + '“'), 'DESCRIPTION:' + t('Самиздат 66: остави књигу на полицу, прислони телефон на цвет на картици, па на цвет на књизи.'),
     'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-P7D', 'DESCRIPTION:' + t('Врати књигу'), 'END:VALARM',
     'END:VEVENT', 'END:VCALENDAR', ''].map(foldIcs_).join('\r\n');
 }

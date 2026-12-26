@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100">
+<defs>
+<g id="outer"><path d="M0-14C-13-24-13-41 0-48.5C13-41 13-24 0-14Z" fill="#000"/><path d="M0-26V-41" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></g>
+<g id="inner"><path d="M0-6C-8-13-8-22 0-28C8-22 8-13 0-6Z" fill="#fff" stroke="#000" stroke-width="2.4"/></g>
+</defs>
+<use href="#outer" transform="rotate(0)"/><use href="#outer" transform="rotate(45)"/><use href="#outer" transform="rotate(90)"/><use href="#outer" transform="rotate(135)"/><use href="#outer" transform="rotate(180)"/><use href="#outer" transform="rotate(225)"/><use href="#outer" transform="rotate(270)"/><use href="#outer" transform="rotate(315)"/>
+<use href="#inner" transform="rotate(22.5)"/><use href="#inner" transform="rotate(67.5)"/><use href="#inner" transform="rotate(112.5)"/><use href="#inner" transform="rotate(157.5)"/><use href="#inner" transform="rotate(202.5)"/><use href="#inner" transform="rotate(247.5)"/><use href="#inner" transform="rotate(292.5)"/><use href="#inner" transform="rotate(337.5)"/>
+<circle r="9.5" fill="#000"/><circle r="3.6" fill="#fff"/>
+</svg>

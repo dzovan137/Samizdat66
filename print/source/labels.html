@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="sr-Cyrl"><meta charset="utf-8"><title>Samizdat 66 labels</title>
+<!-- ?kind=tag (27 mm, covers a 25 mm round NFC tag) or ?kind=thin (14 mm, no tag under it); add &empty for an empty circle. Print to PDF from Chrome. -->
+<style>
+@font-face { font-family: Stamp; src: url(../../docs/fonts/rubik-mono-cyrillic.woff2); unicode-range: U+0400-045F; }
+@font-face { font-family: Stamp; src: url(../../docs/fonts/rubik-mono-latin.woff2); unicode-range: U+0000-00FF; }
+@page { size: 210mm 297mm; margin: 0; }
+* { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; width: 210mm; height: 296.5mm; display: grid; place-content: center; gap: 4mm; background: #fff; overflow: hidden; }
+.label { position: relative; border: .35mm solid #000; background: #fff; }
+.circle { position: absolute; left: 50%; transform: translateX(-50%); }
+.circle img { display: block; width: 100%; }
+.empty .circle { border: .25mm dashed #000; border-radius: 50%; }
+.empty .circle img { display: none; }
+.stamp { position: absolute; left: 50%; display: inline-flex; border: .21em solid #000; outline: .045em solid #000; outline-offset: .24em; font-family: Stamp; line-height: 1; white-space: nowrap; }
+.stamp span { padding: .52em .57em .43em; }
+.stamp b { display: flex; align-items: center; padding: 0 .42em; background: #000; color: #fff; font-size: 1.35em; font-weight: 400; }
+.tag { grid-template-columns: repeat(6, 27mm); }
+.tag .label { height: 38mm; }
+.tag .circle { top: .75mm; width: 25mm; height: 25mm; }
+.tag .stamp { bottom: 5.8mm; font-size: 1.93mm; transform: translate(-50%, 50%) rotate(-2deg); }
+.thin { grid-template-columns: repeat(10, 14mm); }
+.thin .label { height: 52mm; }
+.thin .circle { top: .75mm; width: 12mm; height: 12mm; }
+.thin .stamp { top: 32.3mm; font-size: 2.85mm; transform: translate(-50%, -50%) rotate(-92deg); }
+</style>
+<body><script>
+var q = new URLSearchParams(location.search), kind = q.get('kind') === 'thin' ? 'thin' : 'tag';
+document.body.className = kind + (q.has('empty') ? ' empty' : '');
+document.body.innerHTML = '<div class="label"><div class="circle"><img src="flower.svg"></div><div class="stamp"><span>САМИЗДАТ</span><b>66</b></div></div>'.repeat(kind === 'thin' ? 50 : 36);
+</script></body></html>
