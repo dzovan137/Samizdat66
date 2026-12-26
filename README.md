@@ -1,39 +1,35 @@
-# Самиздат66
+<p align="center">
+  <a href="https://dzovan137.github.io/Samizdat66/"><img src=".github/images/banner.png" width="820" alt="Самиздат 66. Мала студентска библиотека на поверење."></a>
+</p>
 
-A self-service library. Every book has an NFC tag, and one tag on the cabinet switches on checkout and return. No librarian and no app.
+Ово је полица са књигама на факултету. Узмеш књигу, прочиташ је и вратиш. Бесплатно је, нема библиотекара и не треба ти апликација, само телефон.
 
-- `docs/`: the website, served by GitHub Pages
-- `script/Code.gs`: the Google Apps Script that keeps loans in a private Google Sheet and sends the emails
-- `dev/`: a local copy of the library for testing (needs Node.js)
+Књиге на полици препознаћеш по **цвету**. Испод сваког цвета је мали чип који телефон прочита кад га прислониш.
 
-## Setting it up
+### [→ Види које су књиге слободне](https://dzovan137.github.io/Samizdat66/)
 
-Sign in to Google as the library's account, not your personal one.
+## Узимаш књигу
 
-1. **Sheet.** Create a blank spreadsheet at <https://sheets.new> and name it `Самиздат66`. Never share it publicly: it holds names and emails.
-2. **Script.** In the Sheet, open **Extensions → Apps Script**. Delete what is there, paste all of `script/Code.gs`, and save.
-3. **Authorise.** Choose `setup` in the function list and press **Run**. Google warns that the app is unverified, because it is your own script: choose **Advanced → Go to …** and allow it. The Sheet now has its tabs; reload it to see the **Самиздат66** menu.
-4. **Deploy.** In Apps Script, choose **Deploy → New deployment → Web app**. Set *Execute as* to **Me** and *Who has access* to **Anyone**. Copy the address ending in `/exec`.
-5. **Connect.** Paste that address into `docs/config.js`. It is not a secret.
-6. **Website.** Push to GitHub, then under **Settings → Pages** choose *Deploy from a branch*, `main`, `/docs`.
+1. Прислони телефон на цвет на картици, на полици.
+2. Прислони телефон на цвет на књизи.
+3. Упиши име и мејл и изабери рок: од 2 недеље до 3 месеца.
 
-After changing `Code.gs`, paste it again and use **Deploy → Manage deployments → Edit → New version**, which keeps the same address.
+<p align="center">
+  <img src=".github/images/screens.png" width="820" alt="Три екрана на телефону: прислони телефон на цвет на књизи, упиши податке, књига је код тебе.">
+</p>
 
-## Daily use
+## Враћаш књигу
 
-- **Add a book:** menu **Самиздат66 → Додај књигу**. Write the link it shows to the book's tag with NFC Tools (a URL record).
-- **Many books at once:** fill in rows on the `Књиге` tab, leaving `Шифра` empty, then choose **Направи линкове за унете редове**.
-- **Cabinet tag:** **Самиздат66 → Линк за орман**.
-- **Withdraw a book:** set `Активна` to `не`.
-- **Who has what:** the `Статистика` tab, refreshed every morning or from the menu.
+Остави је на полицу, прислони телефон на цвет на картици, па на цвет на књизи.
 
-Test each tag before locking it, because locking is permanent. Don't change `Шифра` or `Шифра ормана` once tags are written.
+## Добро је да знаш
 
-## Testing locally
+- Код тебе могу да буду највише 3 књиге одједном.
+- На мејл ти стижу потврда и подсетник 7 дана пре рока.
+- Треба ти још времена? Врати књигу код полице, па је поново узми.
+- Твоје име и мејл види само библиотека.
+- Телефон мора да има NFC: iPhone XS или новији, или Android са NFC-ом.
 
-    node --test dev/test.mjs
-    node dev/server.mjs
+## Желиш овакву библиотеку код себе?
 
-## Licence
-
-The code is under the [MIT licence](LICENSE). The fonts in `docs/fonts/` (IBM Plex Mono and Rubik Mono One) are under the SIL Open Font License, included next to them.
+Слободно преузми све одавде. Ту су [картица и налепнице за штампу](print) и [упутство за подешавање](script/README.md) (на енглеском).
