@@ -33,3 +33,7 @@ Test each tag before locking it, because locking is permanent. Don't change `Ð¨Ð
 
     node --test dev/test.mjs
     node dev/server.mjs
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). The fonts in `docs/fonts/` (IBM Plex Mono and Rubik Mono One) are under the SIL Open Font License, included next to them.

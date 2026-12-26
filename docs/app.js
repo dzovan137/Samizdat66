@@ -5,21 +5,21 @@
   var param = function (k) { return new URLSearchParams(location.search).get(k) || ''; };
 
   var ERRORS = {
-    no_visit: 'Посета је истекла. Поново прислоните телефон на ознаку на орману, па ће се ова књига сама отворити.',
-    bad_cabinet: 'Ова ознака ормана није важећа.',
-    not_found: 'Не можемо да пронађемо ову ознаку.',
-    already_loaned: 'Ова књига је у међувремену позајмљена. Освежите страницу.',
+    no_visit: 'Прошло је превише времена. Поново прислони телефон на цвет на картици и ова књига ће се сама отворити.',
+    bad_cabinet: 'Ова картица више не важи.',
+    not_found: 'Не можемо да пронађемо ову књигу или позајмицу.',
+    already_loaned: 'Неко је у међувремену узео ову књигу.',
     not_loaned: 'Ова књига је већ враћена.',
-    limit: 'Већ имате највећи дозвољени број књига. Вратите једну да бисте позајмили нову.',
-    inactive: 'Ова књига тренутно није за позајмљивање.',
-    bad_name: 'Проверите име и презиме.',
-    bad_email: 'Проверите имејл адресу.',
-    bad_period: 'Изаберите рок.',
-    busy: 'Библиотека је тренутно заузета. Покушајте поново.',
-    network: 'Нема везе са библиотеком. Проверите интернет и покушајте поново.',
+    limit: 'Већ имаш највећи дозвољени број књига. Врати једну да би узео/ла нову.',
+    inactive: 'Ова књига тренутно не може да се узме.',
+    bad_name: 'Провери име и презиме.',
+    bad_email: 'Провери мејл адресу.',
+    bad_period: 'Изабери рок.',
+    busy: 'Библиотека је тренутно заузета. Покушај поново.',
+    network: 'Нема везе са библиотеком. Провери интернет и покушај поново.',
     setup: 'Библиотека још није повезана.'
   };
-  var message = function (e) { return ERRORS[e.code] || 'Дошло је до грешке. Покушајте поново.'; };
+  var message = function (e) { return ERRORS[e.code] || 'Дошло је до грешке. Покушај поново.'; };
 
   // Storage can be blocked (private browsing), so failures are ignored.
   var store = {
@@ -50,7 +50,7 @@
       else if (attrs[k] === true) n.setAttribute(k, '');
       else if (attrs[k] !== false && attrs[k] != null) n.setAttribute(k, attrs[k]);
     });
-    n.append.apply(n, Array.prototype.slice.call(arguments, 2).filter(function (c) { return c != null && c !== ''; }));
+    n.append.apply(n, Array.prototype.slice.call(arguments, 2).filter(function (c) { return c != null && c !== '' && c !== false; }));
     return n;
   }
   function show() { main.replaceChildren.apply(main, Array.prototype.filter.call(arguments, Boolean)); }
@@ -60,9 +60,17 @@
   function longDate(day) { var p = day.split('-').map(Number); return p[2] + '. ' + MONTHS[p[1] - 1] + ' ' + p[0] + '.'; }
   function dana(n) { return n + (n % 10 === 1 && n % 100 !== 11 ? ' дан' : ' дана'); }
   function dueText(b) {
-    if (b.daysLeft < 0) return el('p', { class: 'late' }, 'Рок је био ' + longDate(b.due) + ' Касни ' + dana(-b.daysLeft) + '.');
-    return el('p', {}, 'Позајмљена до ' + longDate(b.due) + (b.daysLeft === 0 ? ' Рок је данас.' : ' Преостало: ' + dana(b.daysLeft) + '.'));
+    if (b.daysLeft < 0) return 'Рок је био ' + longDate(b.due) + ' Касни ' + dana(-b.daysLeft) + '.';
+    return 'Враћа се до ' + longDate(b.due) + (b.daysLeft === 0 ? ' Рок је данас.' : ' Преостало: ' + dana(b.daysLeft) + '.');
   }
+  function status(b) { return el('p', { class: 'tagline' + (b.available ? '' : ' taken') }, b.available ? 'Слободна' : 'Узета'); }
+
+  // The card's frame and dashed circle: "put your phone here next".
+  function tapFrame(circle, text) {
+    return el('div', { class: 'frame tap' }, el('div', {}, el('p', { class: 'start' }, 'Следећи корак'), el('div', { class: 'circle' }, circle), el('p', {}, text)));
+  }
+  function framed() { var box = el('div'); box.append.apply(box, arguments); return el('div', { class: 'frame' }, box); }
+  function browseLink() { return el('p', {}, el('a', { href: root }, 'Види шта је слободно')); }
 
   // Lets people search in Latin or Cyrillic, with or without diacritics.
   var LATIN = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', ђ: 'dj', е: 'e', ж: 'z', з: 'z', и: 'i', ј: 'j', к: 'k', л: 'l', љ: 'lj', м: 'm', н: 'n', њ: 'nj', о: 'o', п: 'p', р: 'r', с: 's', т: 't', ћ: 'c', у: 'u', ф: 'f', х: 'h', ц: 'c', ч: 'c', џ: 'dz', ш: 's', đ: 'dj' };
@@ -80,23 +88,26 @@
     var cat = el('select', { change: draw }, el('option', { value: '' }, 'Све категорије'));
     cats.forEach(function (c) { cat.append(el('option', { value: c }, c)); });
     var free = el('input', { type: 'checkbox', change: draw });
-    var count = el('p', { class: 'quiet small' }), list = el('ul', { class: 'books' });
+    var count = el('p', { class: 'small' }), list = el('ul', { class: 'books' });
 
     function draw() {
       var words = plain(q.value).split(/\s+/).filter(Boolean);
       var found = books.filter(function (b) {
         return (!cat.value || b.category === cat.value) && (!free.checked || b.available) && words.every(function (w) { return b.key.includes(w); });
       });
-      count.textContent = books.length ? 'Пронађено: ' + found.length : 'У библиотеци још нема књига.';
+      count.textContent = books.length ? 'Пронађено: ' + found.length : 'На полици још нема књига.';
       list.replaceChildren.apply(list, found.map(function (b) {
         return el('li', {}, cover(b), el('h2', {}, b.title), b.author && el('p', {}, b.author),
-          el('p', { class: 'quiet small' }, b.category + ' · обезбедио/ла: ' + b.provider),
-          b.available ? el('p', { class: 'small' }, 'Доступна') : dueText(b));
+          el('p', { class: 'small' }, b.category + ' / обезбедио/ла: ' + b.provider),
+          !b.available && el('p', { class: 'small' }, dueText(b)), status(b));
       }));
     }
     draw();
-    show(el('h1', {}, 'Књиге'), el('p', {}, 'Књигу позајмљујете код ормана: прислоните телефон на ознаку на орману, па на књигу.'),
-      el('div', { class: 'filters' }, el('label', {}, 'Претрага', q), el('label', {}, 'Категорија', cat), el('label', { class: 'check' }, free, 'Само доступне')), count, list);
+    show(el('p', {}, 'Мала студентска библиотека на поверење. Свака књига има свој цвет.'),
+      el('h2', { class: 'label' }, 'Узимаш књигу:'), el('ol', { class: 'steps' }, el('li', {}, 'Прислони телефон на цвет на картици на полици.'),
+        el('li', {}, 'Затим прислони телефон на цвет у књизи.'), el('li', {}, 'Упиши име и мејл и изабери рок.')),
+      el('h1', { class: 'label' }, 'Књиге:'),
+      el('div', { class: 'filters' }, el('label', {}, 'Претрага', q), el('label', {}, 'Категорија', cat), el('label', { class: 'check' }, free, 'Само слободне')), count, list);
   }
 
   function cover(b) {
@@ -106,31 +117,31 @@
   // ------------------------------------------------------------ cabinet tag
   async function cabinet() {
     var v = await api('visit', { cabinet: param('c') });
-    if (!store.set('visit', v.visit)) return show(el('h1', {}, 'Приватни режим'), el('p', {}, 'Прегледач не дозвољава чување посете. Отворите страницу ван приватног режима.'));
+    if (!store.set('visit', v.visit)) return show(el('h1', {}, 'Приватни режим'), el('p', {}, 'Прегледач је у приватном режиму, па не може да запамти да си код полице. Отвори страницу у обичном прозору.'));
     var pending = store.get('pending');
     store.del('pending');
     if (pending && Date.now() - pending.at < v.minutes * 60000) return location.replace('../t/?c=' + encodeURIComponent(pending.code));
-    show(el('h1', {}, 'Добро дошли у Самиздат66'), el('p', {}, 'Сада прислоните телефон на књигу коју желите да позајмите или вратите.'),
-      el('p', { class: 'quiet' }, 'Имате ' + v.minutes + ' минута. После тога поново прислоните телефон на ознаку на орману.'));
+    show(el('h1', {}, 'Код полице си.'), el('p', {}, 'Узимаш или враћаш књигу?'), tapFrame('цвет у књизи', 'Прислони телефон на цвет у књизи.'),
+      el('p', { class: 'small' }, 'Имаш ' + v.minutes + ' минута. После тога поново прислони телефон на цвет на картици.'), browseLink());
   }
 
   // ------------------------------------------------------------ book tag
   async function book() {
     var code = param('c');
     var b = await api('book', { code: code, visit: store.get('visit') });
-    document.title = b.title + ' · Самиздат66';
+    document.title = b.title + ' · Самиздат 66';
     var state = el('section', { class: 'state' });
     show(cover(b), el('h1', {}, b.title), b.author && el('p', {}, b.author + (b.year ? ', ' + b.year + '.' : '')),
-      el('p', { class: 'quiet small' }, b.category + ' · обезбедио/ла: ' + b.provider), b.description && el('p', {}, b.description), state);
+      el('p', { class: 'small' }, b.category + ' / обезбедио/ла: ' + b.provider), b.description && el('p', {}, b.description), state);
 
-    if (!b.available) state.append(dueText(b));
-    else if (!b.active) return state.append(el('p', {}, ERRORS.inactive));
+    if (b.available && !b.active) return state.append(el('p', {}, ERRORS.inactive), browseLink());
+    state.append(status(b));
+    if (!b.available) state.append(el('p', {}, dueText(b)));
     if (!b.atCabinet) {
       store.set('pending', { code: code, at: Date.now() });
-      if (b.available) state.append(el('p', {}, 'Књига је доступна.'));
-      return state.append(el('p', {}, b.available
-        ? 'Да бисте је позајмили, прислоните телефон на ознаку на орману.'
-        : 'Да бисте је вратили, дођите до ормана и прислоните телефон на ознаку на њему.'));
+      return state.append(tapFrame('цвет на картици', b.available
+        ? 'Узимаш је? Прислони телефон на цвет на картици на полици.'
+        : 'Враћаш је? Остави је на полицу, па прислони телефон на цвет на картици.'), browseLink());
     }
     store.del('pending');
     state.append(b.available ? checkoutForm(code) : returnForm(code));
@@ -149,11 +160,11 @@
   }
 
   function returnForm(code) {
-    var button = el('button', {}, 'Врати'), error = el('p', { class: 'error', role: 'alert', hidden: true });
-    return submitter(el('form', {}, el('p', {}, 'Вратите књигу у орман, па притисните дугме.'), error, button), button, error, async function () {
+    var button = el('button', {}, 'Врати књигу'), error = el('p', { class: 'error', role: 'alert', hidden: true });
+    return submitter(el('form', {}, el('p', {}, 'Остави књигу на полицу, па притисни дугме.'), error, button), button, error, async function () {
       var r = await api('return', { code: code, visit: store.get('visit') });
-      show(el('h1', {}, 'Књига је враћена'), el('p', {}, 'Хвала вам што сте вратили „' + r.title + '“.'),
-        el('p', { class: 'quiet' }, 'За следећу књигу само прислоните телефон на њу.'));
+      show(framed(el('h1', {}, 'Књига је враћена.'), el('p', {}, '„' + r.title + '“ је поново на полици. Хвала ти!')),
+        el('p', {}, 'За следећу књигу само прислони телефон на њен цвет.'), browseLink());
     });
   }
 
@@ -165,27 +176,27 @@
     var period = el('select', {}, el('option', { value: '2w' }, '2 недеље'), el('option', { value: '1m', selected: true }, '1 месец'),
       el('option', { value: '2m' }, '2 месеца'), el('option', { value: '3m' }, '3 месеца'));
     var remember = el('input', { type: 'checkbox', checked: !!me.email });
-    var button = el('button', {}, 'Позајми'), error = el('p', { class: 'error', role: 'alert', hidden: true });
-    var form = el('form', {}, el('label', {}, 'Име', first), el('label', {}, 'Презиме', last), el('label', {}, 'Имејл', email),
-      el('label', {}, 'На колико дуго', period), el('label', { class: 'check' }, remember, 'Запамти моје податке на овом телефону'),
-      el('p', { class: 'quiet small' }, 'Име и имејл види само библиотека и користи их за ову позајмицу и подсетнике. Бришемо их 12 месеци после враћања књиге.'), error, button);
+    var button = el('button', {}, 'Узми књигу'), error = el('p', { class: 'error', role: 'alert', hidden: true });
+    var form = el('form', {}, el('label', {}, 'Име', first), el('label', {}, 'Презиме', last), el('label', {}, 'Мејл', email),
+      el('label', {}, 'Рок', period), el('label', { class: 'check' }, remember, 'Запамти моје податке на овом телефону'),
+      el('p', { class: 'small' }, 'Име и мејл види само библиотека, због ове позајмице и подсетника. Бришемо их 12 месеци пошто се књига врати.'), error, button);
     return submitter(form, button, error, async function () {
       var r = await api('checkout', { code: code, visit: store.get('visit'), first: first.value, last: last.value, email: email.value, period: period.value });
       if (remember.checked) store.set('me', { first: first.value, last: last.value, email: email.value }); else store.del('me');
-      show(el('h1', {}, 'Књига је ваша до ' + longDate(r.due)), el('p', {}, 'Позајмили сте „' + r.title + '“.'),
-        el('p', {}, el('a', { href: r.calendar, target: '_blank', rel: 'noopener' }, 'Додај рок у Google календар')),
-        el('p', {}, r.emailSent ? 'Послали смо вам потврду на имејл.' : 'Књига је позајмљена, али потврда на имејл није послата. Запишите рок.'),
-        el('p', { class: 'quiet' }, 'Тренутно имате ' + r.held + ' од највише ' + r.limit + '. За следећу књигу само прислоните телефон на њу.'));
+      show(framed(el('h1', {}, 'Књига је код тебе до ' + longDate(r.due)), el('p', {}, '„' + r.title + '“'),
+        el('p', {}, el('a', { href: r.calendar, target: '_blank', rel: 'noopener' }, 'Додај рок у Google календар'))),
+        el('p', {}, r.emailSent ? 'Потврда ти стиже на мејл.' : 'Књига је твоја, али мејл са потврдом није послат. Запиши рок.'),
+        el('p', {}, 'Имаш ' + r.held + ' од највише ' + r.limit + '. За следећу само прислони телефон на њен цвет.'), browseLink());
     });
   }
 
   // ------------------------------------------------------------ "this wasn't me"
   function report() {
-    var button = el('button', {}, 'Нисам ја позајмио/ла'), error = el('p', { class: 'error', role: 'alert', hidden: true });
-    show(el('h1', {}, 'Нисте ви позајмили књигу?'), submitter(el('form', {}, el('p', {}, 'Притисните дугме и јавићемо библиотеци да је неко уписао вашу адресу.'), error, button),
+    var button = el('button', {}, 'Нисам ја'), error = el('p', { class: 'error', role: 'alert', hidden: true });
+    show(el('h1', {}, 'Ниси ти узео/ла књигу?'), submitter(el('form', {}, el('p', {}, 'Притисни дугме и јавићемо библиотеци да је неко уписао твоју адресу.'), error, button),
       button, error, async function () {
         await api('report', { loan: param('l') });
-        show(el('h1', {}, 'Хвала на пријави'), el('p', {}, 'Библиотека је обавештена.'));
+        show(el('h1', {}, 'Хвала на пријави'), el('p', {}, 'Библиотека зна да ово ниси био/ла ти.'));
       }));
   }
 

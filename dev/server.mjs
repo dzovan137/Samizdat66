@@ -13,7 +13,7 @@ gs.set_('Подешавања', 2, 'Вредност', `http://localhost:${port}
 const links = [
   ['На Дрини ћуприја', 'Иво Андрић', 'Роман'], ['Дервиш и смрт', 'Меша Селимовић', 'Роман'], ['Кратка повест времена', 'Стивен Хокинг', 'Наука']
 ].map(([title, author, category]) => title + ': ' + gs.addBook({ title, author, category, provider: 'Пример' }).link);
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png' };
 
 http.createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost');

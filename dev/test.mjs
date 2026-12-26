@@ -98,7 +98,7 @@ test('withdrawn books are hidden and not lent', () => {
 test('reminders: 7 days, due day, weekly when late, none after return', () => {
   const l = library(), c = l.add('К'); l.take(c); // due 28 February
   assert.deepEqual(l.day('2027-02-20'), []);
-  assert.deepEqual(l.day('2027-02-21'), ['Рок за књигу „К“ истиче за 7 дана']);
+  assert.deepEqual(l.day('2027-02-21'), ['Још 7 дана за књигу „К“']);
   assert.deepEqual(l.day('2027-02-22'), []);
   assert.deepEqual(l.day('2027-02-28'), ['Данас је рок за књигу „К“']);
   assert.deepEqual(l.day('2027-03-01'), []);
@@ -114,7 +114,7 @@ test('a failed reminder is tried again; a failed confirmation keeps the loan', (
   assert.equal(l.take(c).data.emailSent, false);
   assert.deepEqual(l.day('2027-02-21'), []);
   l.state.failMail = false;
-  assert.deepEqual(l.day('2027-02-22'), ['Рок за књигу „К“ истиче за 6 дана']);
+  assert.deepEqual(l.day('2027-02-22'), ['Још 6 дана за књигу „К“']);
 });
 
 test('confirmation has calendar link, valid .ics and a working report link', () => {

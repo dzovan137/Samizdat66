@@ -11,6 +11,10 @@ var VISIT_MINUTES = 10;
 var KEEP_NAMES_MONTHS = 12;
 var LOANS = { '2w': { days: 14 }, '1m': { months: 1 }, '2m': { months: 2 }, '3m': { months: 3 } };
 
+var MAIL_FONT = "font:15px/1.55 'IBM Plex Mono',Menlo,Consolas,'Courier New',monospace";
+var STAMP_HTML = '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 24px;border:3px solid #000;border-collapse:collapse;font:bold 18px/1 \'Rubik Mono One\',\'Arial Black\',Arial,sans-serif"><tr>' +
+  '<td style="padding:9px 10px;background:#fff;color:#000">САМИЗДАТ</td><td style="padding:6px 10px;background:#000;color:#fff;font-size:23px">66</td></tr></table>';
+
 var BOOKS = 'Књиге';
 var LOANS_TAB = 'Позајмице';
 var BORROWERS = 'Корисници';
@@ -79,7 +83,7 @@ function setup() {
 }
 
 function showCabinetLink() {
-  showDialog_('Линк за орман', '<p>Упишите овај линк у NFC таг на орману:</p>' + linkBox_(cabinetLink_()), 220);
+  showDialog_('Линк за орман', '<p>Упиши овај линк у цвет (NFC таг) на картици:</p>' + linkBox_(cabinetLink_()), 260);
 }
 
 function showAddBook() {
@@ -99,16 +103,16 @@ function showAddBook() {
     '<label>Опис<textarea name="description" rows="3"></textarea></label>' +
     '<input type="hidden" name="cover">' +
     '<button id="save">Сачувај и направи линк</button></form><p id="msg"></p><div id="out" hidden>' +
-    '<p>Упишите овај линк у NFC таг књиге:</p><input id="link" readonly onclick="this.select()">' +
+    '<p>Упиши овај линк у цвет (NFC таг) у књизи:</p><input id="link" readonly onclick="this.select()">' +
     '<p><button type="button" id="next">Додај следећу</button></p></div>' +
     '<script>var f=document.getElementById("f"),msg=document.getElementById("msg"),out=document.getElementById("out"),save=document.getElementById("save");' +
     'function fail(e){save.disabled=false;msg.textContent=e.message||"Грешка.";}' +
     'document.getElementById("find").onclick=function(){msg.textContent="Тражим…";google.script.run.withFailureHandler(fail).withSuccessHandler(function(b){' +
-    'if(!b){msg.textContent="Књига није пронађена. Унесите податке ручно.";return;}msg.textContent="";' +
+    'if(!b){msg.textContent="Књига није пронађена. Упиши податке ручно.";return;}msg.textContent="";' +
     '["title","author","year","cover"].forEach(function(k){if(b[k])f.elements[k].value=b[k];});}).lookupIsbn(f.elements.isbn.value);};' +
     'f.onsubmit=function(e){e.preventDefault();save.disabled=true;msg.textContent="Чувам…";var d={};new FormData(f).forEach(function(v,k){d[k]=v;});' +
     'google.script.run.withFailureHandler(fail).withSuccessHandler(function(r){msg.textContent="";f.hidden=true;out.hidden=false;document.getElementById("link").value=r.link;}).addBook(d);};' +
-    'document.getElementById("next").onclick=function(){f.reset();f.elements.cover.value="";save.disabled=false;f.hidden=false;out.hidden=true;};</script>', 600);
+    'document.getElementById("next").onclick=function(){f.reset();f.elements.cover.value="";save.disabled=false;f.hidden=false;out.hidden=true;};</script>', 680);
 }
 
 function linkBox_(link) {
@@ -116,9 +120,9 @@ function linkBox_(link) {
 }
 
 function showDialog_(title, body, height) {
-  var css = '<style>body{font:14px Arial,sans-serif}label{display:block;margin:0 0 10px}input,textarea{box-sizing:border-box;width:100%;padding:7px;margin-top:3px;font:inherit}' +
-    '.row{display:flex;gap:6px}button{padding:8px 12px;font:inherit}[hidden]{display:none}</style>';
-  SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(css + body).setWidth(460).setHeight(height), title);
+  var css = '<style>body{margin:4px;color:#000;font:14px/1.45 "IBM Plex Mono",Menlo,Consolas,monospace}label{font-weight:bold;display:block;margin:0 0 10px}input,textarea{box-sizing:border-box;width:100%;padding:8px;margin-top:3px;border:1.5px solid #000;border-radius:0;font:inherit;font-weight:normal}' +
+    '.row{display:flex;gap:6px}button{padding:10px 14px;border:2px solid #000;background:#000;color:#fff;font:inherit;font-weight:bold;cursor:pointer}button:disabled{background:#fff;color:#000}[hidden]{display:none}</style>';
+  SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(css + STAMP_HTML + body).setWidth(460).setHeight(height), title);
 }
 
 /** Called by the "Додај књигу" window. */
@@ -126,7 +130,7 @@ function lookupIsbn(isbn) {
   isbn = String(isbn || '').replace(/[^0-9Xx]/g, '').toUpperCase();
   if (isbn.length !== 10 && isbn.length !== 13) throw new Error('ISBN треба да има 10 или 13 цифара.');
   var res = UrlFetchApp.fetch('https://openlibrary.org/api/books?format=json&jscmd=data&bibkeys=ISBN:' + isbn, { muteHttpExceptions: true });
-  if (res.getResponseCode() !== 200) throw new Error('Open Library тренутно не одговара. Унесите податке ручно.');
+  if (res.getResponseCode() !== 200) throw new Error('Open Library тренутно не одговара. Упиши податке ручно.');
   var b = JSON.parse(res.getContentText())['ISBN:' + isbn];
   if (!b) return null;
   return {
@@ -274,8 +278,8 @@ function report_(req) {
     return l;
   });
   if (fresh) trySend_(function () {
-    mail_(settings_()[S_ADMIN], 'Пријава: „Нисам ја позајмио/ла“', [
-      'Власник адресе ' + loan['Имејл'] + ' каже да није позајмио/ла књигу „' + loan['Наслов'] + '“.',
+    mail_(settings_()[S_ADMIN], 'Пријава: „Нисам ја узео/ла књигу“', [
+      'Власник адресе ' + loan['Имејл'] + ' каже да није узео/ла књигу „' + loan['Наслов'] + '“.',
       'На обрасцу је уписано: ' + loan['Име'] + ' ' + loan['Презиме'] + '.'
     ]);
   });
@@ -377,54 +381,56 @@ function refreshStats() {
 // ---------------------------------------------------------------- emails
 
 function sendCheckout_(l) {
-  mail_(l['Имејл'], 'Позајмили сте књигу „' + l['Наслов'] + '“', [
+  mail_(l['Имејл'], 'Књига „' + l['Наслов'] + '“ је код тебе до ' + longDate_(day_(l['Рок'])), [
     'Здраво, ' + l['Име'] + '!',
-    'Позајмили сте књигу „' + l['Наслов'] + '“. Рок за враћање је ' + longDate_(day_(l['Рок'])),
+    'Књига „' + l['Наслов'] + '“ је код тебе. Рок за враћање је ' + longDate_(day_(l['Рок'])),
     { text: 'Додај рок у Google календар', url: calendarLink_(l) },
-    'За друге календаре отворите приложену датотеку.',
-    'Књигу враћате код ормана: прислоните телефон на ознаку на орману, па на књигу. Подсетићемо вас 7 дана пре рока.',
-    { text: 'Нисам ја позајмио/ла ову књигу', url: site_() + '/n/?l=' + encodeURIComponent(l['ИД']) }
+    'За друге календаре отвори приложену датотеку.',
+    'Враћаш књигу: остави је на полицу, прислони телефон на цвет на картици, па на цвет у књизи. Подсетићемо те 7 дана пре рока.',
+    { text: 'Ниси ти узео/ла ову књигу? Јави нам', url: site_() + '/n/?l=' + encodeURIComponent(l['ИД']) }
   ], [Utilities.newBlob(ics_(l), 'text/calendar', 'samizdat66.ics')]);
 }
 
 function sendSoon_(l, left) {
-  mail_(l['Имејл'], 'Рок за књигу „' + l['Наслов'] + '“ истиче за ' + dana_(left), [
+  mail_(l['Имејл'], 'Још ' + dana_(left) + ' за књигу „' + l['Наслов'] + '“', [
     'Здраво, ' + l['Име'] + '!',
-    'Књигу „' + l['Наслов'] + '“ треба вратити до ' + longDate_(day_(l['Рок'])),
-    'Ако вам треба још времена, вратите је код ормана, па је поново позајмите.'
+    'Врати књигу „' + l['Наслов'] + '“ до ' + longDate_(day_(l['Рок'])),
+    'Треба ти још времена? Врати је код полице, па је поново узми.'
   ]);
 }
 
 function sendDueToday_(l) {
   mail_(l['Имејл'], 'Данас је рок за књигу „' + l['Наслов'] + '“', [
     'Здраво, ' + l['Име'] + '!',
-    'Данас истиче рок за враћање књиге „' + l['Наслов'] + '“. Молимо вас да је вратите код ормана.'
+    'Данас истиче рок за књигу „' + l['Наслов'] + '“. Врати је на полицу.'
   ]);
 }
 
 function sendOverdue_(l, late) {
   mail_(l['Имејл'], 'Књига „' + l['Наслов'] + '“ касни ' + dana_(late), [
     'Здраво, ' + l['Име'] + '!',
-    'Рок за књигу „' + l['Наслов'] + '“ био је ' + longDate_(day_(l['Рок'])) + ' Молимо вас да је што пре вратите, можда је неко чека.'
+    'Рок за књигу „' + l['Наслов'] + '“ био је ' + longDate_(day_(l['Рок'])) + ' Врати је што пре, можда је неко чека.'
   ]);
 }
 
 function sendReceipt_(l) {
   if (!l['Имејл']) return;
-  mail_(l['Имејл'], 'Враћена је књига „' + l['Наслов'] + '“', [
+  mail_(l['Имејл'], 'Књига „' + l['Наслов'] + '“ је враћена', [
     'Здраво, ' + l['Име'] + '!',
-    'Књига „' + l['Наслов'] + '“ је враћена. Хвала вам!',
-    'Ако књига није код ормана, одговорите на ову поруку.'
+    'Књига „' + l['Наслов'] + '“ је поново на полици. Хвала ти!',
+    'Ако је ниси вратио/ла, одговори на ову поруку.'
   ]);
 }
 
-/** parts: plain strings, or {text, url} for links. */
+/** parts: plain strings, or {text, url} for links. The look follows the printed card; styles are inline because mail apps need that. */
 function mail_(to, subject, parts, attachments) {
-  var text = parts.map(function (p) { return p.url ? p.text + ':\n' + p.url : p; }).join('\n\n') + '\n\nСамиздат66';
-  var html = '<div lang="sr-Cyrl" style="font:16px/1.5 Arial,sans-serif">' + parts.map(function (p) {
-    return '<p>' + (p.url ? '<a href="' + esc_(p.url) + '">' + esc_(p.text) + '</a>' : esc_(p)) + '</p>';
-  }).join('') + '<p>Самиздат66</p></div>';
-  MailApp.sendEmail({ to: String(to), subject: subject, body: text, htmlBody: html, name: 'Самиздат66', attachments: attachments || [] });
+  var text = parts.map(function (p) { return p.url ? p.text + ':\n' + p.url : p; }).join('\n\n') + '\n\nСамиздат 66';
+  var html = '<div lang="sr-Cyrl" style="background:#fff;color:#000;padding:16px;' + MAIL_FONT + '">' +
+    '<div style="max-width:560px;margin:0 auto;border:2px solid #000;padding:4px"><div style="border:1px solid #000;padding:24px 20px">' + STAMP_HTML +
+    parts.map(function (p) {
+      return '<p style="margin:0 0 16px">' + (p.url ? '<a style="color:#000;font-weight:bold" href="' + esc_(p.url) + '">' + esc_(p.text) + '</a>' : esc_(p)) + '</p>';
+    }).join('') + '</div></div></div>';
+  MailApp.sendEmail({ to: String(to), subject: subject, body: text, htmlBody: html, name: 'Самиздат 66', attachments: attachments || [] });
 }
 
 function trySend_(send) {
@@ -434,9 +440,9 @@ function trySend_(send) {
 function calendarLink_(l) {
   var due = day_(l['Рок']);
   return 'https://calendar.google.com/calendar/render?action=TEMPLATE' +
-    '&text=' + encodeURIComponent('Вратити књигу „' + l['Наслов'] + '“') +
+    '&text=' + encodeURIComponent('Врати књигу „' + l['Наслов'] + '“') +
     '&dates=' + due.replace(/-/g, '') + '/' + addDays_(due, 1).replace(/-/g, '') +
-    '&details=' + encodeURIComponent('Самиздат66: књигу вратите код ормана.');
+    '&details=' + encodeURIComponent('Самиздат 66: остави књигу на полицу, прислони телефон на цвет на картици, па на цвет у књизи.');
 }
 
 function ics_(l) {
@@ -446,8 +452,8 @@ function ics_(l) {
     'UID:' + l['ИД'] + '@samizdat66',
     'DTSTAMP:' + Utilities.formatDate(new Date(), 'UTC', "yyyyMMdd'T'HHmmss'Z'"),
     'DTSTART;VALUE=DATE:' + due.replace(/-/g, ''), 'DTEND;VALUE=DATE:' + addDays_(due, 1).replace(/-/g, ''),
-    'SUMMARY:' + t('Вратити књигу „' + l['Наслов'] + '“'), 'DESCRIPTION:' + t('Самиздат66: књигу вратите код ормана.'),
-    'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-P7D', 'DESCRIPTION:' + t('Вратити књигу'), 'END:VALARM',
+    'SUMMARY:' + t('Врати књигу „' + l['Наслов'] + '“'), 'DESCRIPTION:' + t('Самиздат 66: остави књигу на полицу, прислони телефон на цвет на картици, па на цвет у књизи.'),
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-P7D', 'DESCRIPTION:' + t('Врати књигу'), 'END:VALARM',
     'END:VEVENT', 'END:VCALENDAR', ''].map(foldIcs_).join('\r\n');
 }
 
@@ -489,7 +495,7 @@ function dana_(n) { return n + (n % 10 === 1 && n % 100 !== 11 ? ' дан' : ' �
 
 function sheet_(name) {
   var s = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
-  if (!s) throw new Error('Недостаје картица „' + name + '“. Покрените Почетно подешавање.');
+  if (!s) throw new Error('Недостаје картица „' + name + '“. Покрени Почетно подешавање.');
   return s;
 }
 
